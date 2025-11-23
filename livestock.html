@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Livestock Management - FarmPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Tiempos+Headline:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --forest-green: #1B4332;
+            --earth-brown: #7A4A3A;
+            --golden-harvest: #D4A574;
+            --sage-green: #52796F;
+            --cream-white: #F8F5F0;
+            --charcoal: #2D3748;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--cream-white);
+            color: var(--charcoal);
+            overflow-x: hidden;
+        }
+        
+        .font-tiempos { font-family: 'Tiempos Headline', serif; }
+        
+        .bg-organic {
+            background: linear-gradient(135deg, var(--sage-green) 0%, var(--forest-green) 100%);
+        }
+        
+        .text-forest { color: var(--forest-green); }
+        .text-earth { color: var(--earth-brown); }
+        .text-golden { color: var(--golden-harvest); }
+        .text-sage { color: var(--sage-green); }
+        .bg-forest { background-color: var(--forest-green); }
+        .bg-earth { background-color: var(--earth-brown); }
+        .bg-golden { background-color: var(--golden-harvest); }
+        .bg-sage { background-color: var(--sage-green); }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--golden-harvest);
+        }
+        
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--golden-harvest);
+        }
+        
+        .animal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .animal-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .animal-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .status-healthy { background-color: #10B981; }
+        .status-warning { background-color: #F59E0B; }
+        .status-critical { background-color: #EF4444; }
+        .status-neutral { background-color: #6B7280; }
+        
+        .breeding-timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .breeding-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--sage-green);
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.75rem;
+            top: 1.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--golden-harvest);
+            border: 2px solid white;
+        }
+        
+        .health-record {
+            display: flex;
+            align-items-center;
+            justify-content: between;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            border-left: 4px solid var(--forest-green);
+        }
+        
+        .animate-fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .animate-fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.6s ease;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+        
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.8);
+            transition: all 0.3s ease;
+        }
+        
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        .tab-container {
+            display: flex;
+            border-bottom: 2px solid var(--sage-green);
+            margin-bottom: 2rem;
+        }
+        
+        .tab {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--golden-harvest);
+            color: var(--forest-green);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @media (max-width: 768px) {
+            .animal-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tab-container {
+                flex-direction: column;
+            }
+            
+            .tab {
+                padding: 0.75rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg fixed w-full top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="font-tiempos text-2xl font-bold text-forest">FarmPro</h1>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-8">
+                        <a href="index.html" class="nav-link text-charcoal hover:text-golden font-medium">Dashboard</a>
+                        <a href="crops.html" class="nav-link text-charcoal hover:text-golden font-medium">Crop Management</a>
+                        <a href="livestock.html" class="nav-link active text-forest font-medium">Livestock</a>
+                        <a href="analytics.html" class="nav-link text-charcoal hover:text-golden font-medium">Analytics</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-btn" class="text-charcoal hover:text-golden">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white border-t">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="index.html" class="block px-3 py-2 text-charcoal hover:text-golden">Dashboard</a>
+                <a href="crops.html" class="block px-3 py-2 text-charcoal hover:text-golden">Crop Management</a>
+                <a href="livestock.html" class="block px-3 py-2 text-forest font-medium">Livestock</a>
+                <a href="analytics.html" class="block px-3 py-2 text-charcoal hover:text-golden">Analytics</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="bg-organic pt-20 pb-16 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center animate-fade-in">
+                <h1 class="font-tiempos text-5xl md:text-6xl font-bold mb-6">
+                    Livestock
+                    <span class="text-golden block">Management</span>
+                </h1>
+                <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto opacity-90">
+                    Comprehensive animal tracking, health monitoring, and breeding management for optimal livestock performance.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Livestock Overview -->
+    <section class="py-16 bg-cream-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-4 gap-6 mb-12 animate-fade-in">
+                <div class="bg-white rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">🐄</div>
+                    <div class="text-3xl font-bold text-forest mb-2">156</div>
+                    <div class="text-sage">Cattle</div>
+                    <div class="text-sm text-charcoal mt-2">148 Healthy • 8 Under Care</div>
+                </div>
+                
+                <div class="bg-white rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">🐑</div>
+                    <div class="text-3xl font-bold text-forest mb-2">186</div>
+                    <div class="text-sage">Sheep</div>
+                    <div class="text-sm text-charcoal mt-2">182 Healthy • 4 Lambing</div>
+                </div>
+                
+                <div class="bg-white rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">🐷</div>
+                    <div class="text-3xl font-bold text-forest mb-2">89</div>
+                    <div class="text-sage">Pigs</div>
+                    <div class="text-sm text-charcoal mt-2">85 Healthy • 4 Weaning</div>
+                </div>
+                
+                <div class="bg-white rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">🐔</div>
+                    <div class="text-3xl font-bold text-forest mb-2">1,247</div>
+                    <div class="text-sage">Poultry</div>
+                    <div class="text-sm text-charcoal mt-2">1,240 Healthy • 7 Quarantined</div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="flex flex-wrap gap-4 justify-center animate-fade-in">
+                <button onclick="openAnimalModal()" class="bg-golden text-charcoal px-6 py-3 rounded-full font-semibold hover:bg-opacity-90 transition-colors">
+                    Add New Animal
+                </button>
+                <button onclick="openHealthModal()" class="bg-sage text-white px-6 py-3 rounded-full font-semibold hover:bg-opacity-90 transition-colors">
+                    Record Health Check
+                </button>
+                <button onclick="openBreedingModal()" class="bg-earth text-white px-6 py-3 rounded-full font-semibold hover:bg-opacity-90 transition-colors">
+                    Update Breeding
+                </button>
+                <button onclick="openAlertModal()" class="bg-forest text-white px-6 py-3 rounded-full font-semibold hover:bg-opacity-90 transition-colors">
+                    View Alerts (6)
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Animal Management -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Animal Management</h2>
+                <p class="text-xl text-charcoal">Individual animal tracking and health monitoring</p>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="flex flex-wrap justify-center gap-4 mb-8 animate-fade-in">
+                <button onclick="filterAnimals('all')" class="filter-btn active px-6 py-2 rounded-full bg-forest text-white font-semibold">
+                    All Animals
+                </button>
+                <button onclick="filterAnimals('cattle')" class="filter-btn px-6 py-2 rounded-full bg-sage text-white font-semibold">
+                    Cattle
+                </button>
+                <button onclick="filterAnimals('sheep')" class="filter-btn px-6 py-2 rounded-full bg-earth text-white font-semibold">
+                    Sheep
+                </button>
+                <button onclick="filterAnimals('pigs')" class="filter-btn px-6 py-2 rounded-full bg-golden text-charcoal font-semibold">
+                    Pigs
+                </button>
+                <button onclick="filterAnimals('poultry')" class="filter-btn px-6 py-2 rounded-full bg-charcoal text-white font-semibold">
+                    Poultry
+                </button>
+            </div>
+
+            <!-- Animal Cards -->
+            <div class="animal-grid animate-fade-in" id="animal-grid">
+                <!-- Cattle -->
+                <div class="animal-card" data-type="cattle" onclick="openAnimalDetails('cattle-247')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="text-3xl mr-3">🐄</div>
+                            <div>
+                                <div class="font-bold text-forest">#247</div>
+                                <div class="text-sm text-sage">Angus Heifer</div>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-warning"></span>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Age:</span>
+                            <span class="font-semibold">2.5 years</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Weight:</span>
+                            <span class="font-semibold">1,247 lbs</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Status:</span>
+                            <span class="text-warning font-semibold">Respiratory Issues</span>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <div class="text-sm text-sage">Last Check: 2 hours ago</div>
+                    </div>
+                </div>
+
+                <div class="animal-card" data-type="cattle" onclick="openAnimalDetails('cattle-156')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="text-3xl mr-3">🐄</div>
+                            <div>
+                                <div class="font-bold text-forest">#156</div>
+                                <div class="text-sm text-sage">Holstein Cow</div>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-healthy"></span>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Age:</span>
+                            <span class="font-semibold">4.2 years</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Milk Prod:</span>
+                            <span class="font-semibold">28.5 L/day</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Status:</span>
+                            <span class="text-success font-semibold">Excellent</span>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <div class="text-sm text-sage">Last Check: 1 hour ago</div>
+                    </div>
+                </div>
+
+                <!-- Sheep -->
+                <div class="animal-card" data-type="sheep" onclick="openAnimalDetails('sheep-089')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="text-3xl mr-3">🐑</div>
+                            <div>
+                                <div class="font-bold text-forest">#089</div>
+                                <div class="text-sm text-sage">Merino Ewe</div>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-healthy"></span>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Age:</span>
+                            <span class="font-semibold">3.1 years</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Wool Weight:</span>
+                            <span class="font-semibold">4.2 kg/year</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Status:</span>
+                            <span class="text-success font-semibold">Pregnant</span>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <div class="text-sm text-sage">Last Check: 3 hours ago</div>
+                    </div>
+                </div>
+
+                <div class="animal-card" data-type="sheep" onclick="openAnimalDetails('sheep-134')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="text-3xl mr-3">🐑</div>
+                            <div>
+                                <div class="font-bold text-forest">#134</div>
+                                <div class="text-sm text-sage">Dorper Ram</div>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-healthy"></span>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Age:</span>
+                            <span class="font-semibold">2.8 years</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Weight:</span>
+                            <span class="font-semibold">187 lbs</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Status:</span>
+                            <span class="text-success font-semibold">Breeding Ready</span>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <div class="text-sm text-sage">Last Check: 4 hours ago</div>
+                    </div>
+                </div>
+
+                <!-- Pigs -->
+                <div class="animal-card" data-type="pigs" onclick="openAnimalDetails('pig-056')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="text-3xl mr-3">🐷</div>
+                            <div>
+                                <div class="font-bold text-forest">#056</div>
+                                <div class="text-sm text-sage">Yorkshire Sow</div>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-healthy"></span>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Age:</span>
+                            <span class="font-semibold">1.9 years</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Litter Size:</span>
+                            <span class="font-semibold">12 piglets</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Status:</span>
+                            <span class="text-success font-semibold">Lactating</span>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <div class="text-sm text-sage">Last Check: 1 hour ago</div>
+                    </div>
+                </div>
+
+                <!-- Poultry -->
+                <div class="animal-card" data-type="poultry" onclick="openAnimalDetails('chicken-892')">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="text-3xl mr-3">🐔</div>
+                            <div>
+                                <div class="font-bold text-forest">#892</div>
+                                <div class="text-sm text-sage">Rhode Island Red</div>
+                            </div>
+                        </div>
+                        <span class="status-indicator status-healthy"></span>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Age:</span>
+                            <span class="font-semibold">1.2 years</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Egg Prod:</span>
+                            <span class="font-semibold">6 eggs/week</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-charcoal">Status:</span>
+                            <span class="text-success font-semibold">Peak Production</span>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <div class="text-sm text-sage">Last Check: 30 minutes ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Health Monitoring -->
+    <section class="py-16 bg-cream-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Health Monitoring</h2>
+                <p class="text-xl text-charcoal">Track animal health, treatments, and veterinary schedules</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Health Alerts -->
+                <div class="animate-fade-in">
+                    <div class="bg-white rounded-2xl p-6">
+                        <h3 class="text-2xl font-bold text-forest mb-6">Active Health Alerts</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="bg-red-50 border-l-4 border-red-400 p-4 rounded-lg">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-red-800">Cattle #247 - Respiratory Issues</div>
+                                    <div class="text-sm text-red-600">High Priority</div>
+                                </div>
+                                <div class="text-sm text-red-700 mb-2">
+                                    Symptoms: Coughing, nasal discharge, reduced appetite. Temperature: 103.2°F
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600">
+                                        Contact Vet
+                                    </button>
+                                    <button class="px-3 py-1 bg-gray-500 text-white text-xs rounded hover:bg-gray-600">
+                                        Update Status
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-yellow-800">Cattle #251 - Lameness</div>
+                                    <div class="text-sm text-yellow-600">Medium Priority</div>
+                                </div>
+                                <div class="text-sm text-yellow-700 mb-2">
+                                    Symptoms: Favoring left hind leg, slight swelling in hock joint
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="px-3 py-1 bg-yellow-500 text-white text-xs rounded hover:bg-yellow-600">
+                                        Schedule Exam
+                                    </button>
+                                    <button class="px-3 py-1 bg-gray-500 text-white text-xs rounded hover:bg-gray-600">
+                                        Update Status
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-lg">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-blue-800">Poultry #445 - Quarantine</div>
+                                    <div class="text-sm text-blue-600">Low Priority</div>
+                                </div>
+                                <div class="text-sm text-blue-700 mb-2">
+                                    New arrival - standard 14-day quarantine protocol
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600">
+                                        View Protocol
+                                    </button>
+                                    <button class="px-3 py-1 bg-gray-500 text-white text-xs rounded hover:bg-gray-600">
+                                        Update Status
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Treatment Schedule -->
+                <div class="animate-fade-in">
+                    <div class="bg-white rounded-2xl p-6">
+                        <h3 class="text-2xl font-bold text-forest mb-6">Upcoming Treatments</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="health-record">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-charcoal">Cattle #156 - Routine Vaccination</div>
+                                    <div class="text-sm text-sage">BVDV Booster Shot</div>
+                                    <div class="text-xs text-charcoal mt-1">Due: Tomorrow, 9:00 AM</div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-indicator status-neutral"></span>
+                                    <span class="text-sm text-sage">Scheduled</span>
+                                </div>
+                            </div>
+                            
+                            <div class="health-record">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-charcoal">Sheep Flock - Parasite Control</div>
+                                    <div class="text-sm text-sage">Ivermectin Drench</div>
+                                    <div class="text-xs text-charcoal mt-1">Due: Nov 25, 7:00 AM</div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-indicator status-neutral"></span>
+                                    <span class="text-sm text-sage">Pending</span>
+                                </div>
+                            </div>
+                            
+                            <div class="health-record">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-charcoal">Pig #056 - Post-Farrowing Care</div>
+                                    <div class="text-sm text-sage">Calcium Supplement</div>
+                                    <div class="text-xs text-charcoal mt-1">Due: Nov 23, 6:00 PM</div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-indicator status-warning"></span>
+                                    <span class="text-sm text-sage">Overdue</span>
+                                </div>
+                            </div>
+                            
+                            <div class="health-record">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-charcoal">Cattle Herd - Hoof Trimming</div>
+                                    <div class="text-sm text-sage">Routine Maintenance</div>
+                                    <div class="text-xs text-charcoal mt-1">Due: Nov 28, 8:00 AM</div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-indicator status-neutral"></span>
+                                    <span class="text-sm text-sage">Scheduled</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button onclick="openTreatmentModal()" class="w-full mt-6 bg-golden text-charcoal px-4 py-3 rounded-lg font-semibold hover:bg-opacity-90 transition-colors">
+                            Schedule New Treatment
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Breeding Management -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Breeding Management</h2>
+                <p class="text-xl text-charcoal">Track breeding cycles, genetics, and reproductive performance</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Breeding Timeline -->
+                <div class="animate-fade-in">
+                    <div class="bg-cream-white rounded-2xl p-6">
+                        <h3 class="text-2xl font-bold text-forest mb-6">Recent Breeding Activity</h3>
+                        
+                        <div class="breeding-timeline">
+                            <div class="timeline-item">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-charcoal">Sheep #089 - Pregnancy Confirmed</div>
+                                    <div class="text-sm text-sage">Nov 15</div>
+                                </div>
+                                <div class="text-sm text-charcoal mb-2">
+                                    Merino Ewe confirmed pregnant via ultrasound. Due date: March 20, 2025.
+                                </div>
+                                <div class="text-xs text-sage">Sire: Ram #134 (Dorper)</div>
+                            </div>
+                            
+                            <div class="timeline-item">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-charcoal">Cattle #156 - Heat Detected</div>
+                                    <div class="text-sm text-sage">Nov 12</div>
+                                </div>
+                                <div class="text-sm text-charcoal mb-2">
+                                    Holstein cow showing signs of estrus. Artificial insemination scheduled.
+                                </div>
+                                <div class="text-xs text-sage">Next Action: AI Tomorrow</div>
+                            </div>
+                            
+                            <div class="timeline-item">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-charcoal">Pig #056 - Successful Farrowing</div>
+                                    <div class="text-sm text-sage">Nov 8</div>
+                                </div>
+                                <div class="text-sm text-charcoal mb-2">
+                                    Yorkshire sow delivered 12 healthy piglets. All piglets nursing well.
+                                </div>
+                                <div class="text-xs text-sage">Litter Size: 12 (7M, 5F)</div>
+                            </div>
+                            
+                            <div class="timeline-item">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="font-semibold text-charcoal">Sheep #145 - Lambing Started</div>
+                                    <div class="text-sm text-sage">Nov 5</div>
+                                </div>
+                                <div class="text-sm text-charcoal mb-2">
+                                    Twin lambs born healthy. Mother and lambs doing well.
+                                </div>
+                                <div class="text-xs text-sage">Twins: 1M, 1F</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breeding Performance -->
+                <div class="animate-fade-in">
+                    <div class="bg-cream-white rounded-2xl p-6">
+                        <h3 class="text-2xl font-bold text-forest mb-6">Breeding Performance</h3>
+                        
+                        <div class="space-y-6">
+                            <div class="bg-white rounded-lg p-4">
+                                <h4 class="font-semibold text-charcoal mb-3">Cattle Breeding Stats</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="text-center">
+                                        <div class="text-2xl font-bold text-forest">87%</div>
+                                        <div class="text-sm text-sage">Conception Rate</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-2xl font-bold text-forest">289</div>
+                                        <div class="text-sm text-sage">Days Calving Interval</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4">
+                                <h4 class="font-semibold text-charcoal mb-3">Sheep Breeding Stats</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="text-center">
+                                        <div class="text-2xl font-bold text-earth">92%</div>
+                                        <div class="text-sm text-sage">Lambing Rate</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-2xl font-bold text-earth">1.8</div>
+                                        <div class="text-sm text-sage">Avg Litter Size</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4">
+                                <h4 class="font-semibold text-charcoal mb-3">Pig Breeding Stats</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="text-center">
+                                        <div class="text-2xl font-bold text-golden">94%</div>
+                                        <div class="text-sm text-sage">Farrowing Rate</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-2xl font-bold text-golden">11.2</div>
+                                        <div class="text-sm text-sage">Avg Litter Size</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button onclick="openBreedingPlanModal()" class="w-full mt-6 bg-forest text-white px-4 py-3 rounded-lg font-semibold hover:bg-opacity-90 transition-colors">
+                            Create Breeding Plan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Animal Details Modal -->
+    <div id="animal-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-3xl font-bold text-forest">Animal Details</h2>
+                <button onclick="closeModal('animal-modal')" class="text-charcoal hover:text-golden">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="tab-container">
+                <div class="tab active" onclick="switchTab('basic-info')">Basic Info</div>
+                <div class="tab" onclick="switchTab('health')">Health Records</div>
+                <div class="tab" onclick="switchTab('breeding')">Breeding</div>
+                <div class="tab" onclick="switchTab('production')">Production</div>
+            </div>
+            
+            <div id="basic-info" class="tab-content active">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold text-forest mb-4">Animal Information</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">ID Number:</span>
+                                <span class="font-semibold">#247</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Breed:</span>
+                                <span class="font-semibold">Angus</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Gender:</span>
+                                <span class="font-semibold">Heifer</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Age:</span>
+                                <span class="font-semibold">2.5 years</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Weight:</span>
+                                <span class="font-semibold">1,247 lbs</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Tag Color:</span>
+                                <span class="font-semibold">Blue</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-forest mb-4">Current Status</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Health Status:</span>
+                                <span class="text-warning font-semibold">Under Treatment</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Location:</span>
+                                <span class="font-semibold">Pen 3B</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Feed Type:</span>
+                                <span class="font-semibold">High Energy</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Last Weighed:</span>
+                                <span class="font-semibold">Nov 18, 2024</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-charcoal">Veterinarian:</span>
+                                <span class="font-semibold">Dr. Smith</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="health" class="tab-content">
+                <h3 class="text-xl font-semibold text-forest mb-4">Health Records</h3>
+                <div class="space-y-3">
+                    <div class="bg-red-50 border-l-4 border-red-400 p-4 rounded-lg">
+                        <div class="font-semibold text-red-800">Nov 19, 2024 - Respiratory Infection</div>
+                        <div class="text-sm text-red-700 mt-1">Treatment: Antibiotics prescribed by Dr. Smith</div>
+                        <div class="text-xs text-red-600 mt-1">Status: Ongoing treatment</div>
+                    </div>
+                    <div class="bg-green-50 border-l-4 border-green-400 p-4 rounded-lg">
+                        <div class="font-semibold text-green-800">Oct 15, 2024 - Routine Vaccination</div>
+                        <div class="text-sm text-green-700 mt-1">BVDV annual booster administered</div>
+                        <div class="text-xs text-green-600 mt-1">Status: Complete</div>
+                    </div>
+                    <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-lg">
+                        <div class="font-semibold text-blue-800">Sep 20, 2024 - Hoof Trimming</div>
+                        <div class="text-sm text-blue-700 mt-1">Routine hoof maintenance performed</div>
+                        <div class="text-xs text-blue-600 mt-1">Status: Complete</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="breeding" class="tab-content">
+                <h3 class="text-xl font-semibold text-forest mb-4">Breeding Information</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-charcoal">Breeding Status:</span>
+                        <span class="font-semibold">Open (Not Bred)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-charcoal">Heat Cycles:</span>
+                        <span class="font-semibold">Regular</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-charcoal">Last Heat:</span>
+                        <span class="font-semibold">Nov 10, 2024</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-charcoal">Next Expected Heat:</span>
+                        <span class="font-semibold">Dec 5, 2024</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-charcoal">Genetic Merit:</span>
+                        <span class="font-semibold">High</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="production" class="tab-content">
+                <h3 class="text-xl font-semibold text-forest mb-4">Production Records</h3>
+                <div class="space-y-3">
+                    <div class="text-center py-8 text-sage">
+                        <div class="text-4xl mb-2">📊</div>
+                        <div>No production records yet</div>
+                        <div class="text-sm mt-2">This heifer has not started production</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-forest text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="font-tiempos text-2xl font-bold mb-4">FarmPro</div>
+            <p class="text-lg opacity-75 mb-6">Empowering farmers with intelligent technology</p>
+            <div class="text-sm opacity-60">
+                © 2024 FarmPro. All rights reserved. Built for the future of agriculture.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePage();
+        });
+
+        function initializePage() {
+            setupNavigation();
+            setupScrollAnimations();
+        }
+
+        function setupNavigation() {
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', function() {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        }
+
+        function setupScrollAnimations() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+            
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, observerOptions);
+            
+            document.querySelectorAll('.animate-fade-in').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        function filterAnimals(type) {
+            // Update filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-forest', 'bg-sage', 'bg-earth', 'bg-golden', 'bg-charcoal', 'text-white', 'text-charcoal');
+                btn.classList.add('bg-gray-200', 'text-charcoal');
+            });
+            
+            event.target.classList.remove('bg-gray-200', 'text-charcoal');
+            event.target.classList.add('active');
+            
+            // Filter animal cards
+            const cards = document.querySelectorAll('.animal-card');
+            cards.forEach(card => {
+                if (type === 'all' || card.dataset.type === type) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function openAnimalDetails(animalId) {
+            document.getElementById('animal-modal').classList.add('active');
+        }
+
+        function openAnimalModal() {
+            // This would open a modal to add a new animal
+            alert('Opening Add New Animal form. This would include fields for animal type, breed, ID, and other basic information.');
+        }
+
+        function openHealthModal() {
+            alert('Opening Health Record form. This would allow recording health checks, treatments, and veterinary visits.');
+        }
+
+        function openBreedingModal() {
+            alert('Opening Breeding Management form. This would include heat detection, breeding schedules, and pregnancy tracking.');
+        }
+
+        function openAlertModal() {
+            alert('Opening Health Alerts dashboard. This would show all active health alerts and their priority levels.');
+        }
+
+        function openTreatmentModal() {
+            alert('Opening Treatment Scheduling form. This would allow scheduling medications, vaccinations, and routine care.');
+        }
+
+        function openBreedingPlanModal() {
+            alert('Opening Breeding Plan creator. This would help plan breeding schedules and genetic pairings.');
+        }
+
+        function switchTab(tabId) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active state from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabId).classList.add('active');
+            
+            // Add active state to clicked tab
+            event.target.classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

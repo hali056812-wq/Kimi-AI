@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - FarmPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Tiempos+Headline:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --forest-green: #1B4332;
+            --earth-brown: #7A4A3A;
+            --golden-harvest: #D4A574;
+            --sage-green: #52796F;
+            --cream-white: #F8F5F0;
+            --charcoal: #2D3748;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--cream-white);
+            color: var(--charcoal);
+            overflow-x: hidden;
+        }
+        
+        .font-tiempos { font-family: 'Tiempos Headline', serif; }
+        
+        .bg-organic {
+            background: linear-gradient(135deg, var(--sage-green) 0%, var(--forest-green) 100%);
+        }
+        
+        .text-forest { color: var(--forest-green); }
+        .text-earth { color: var(--earth-brown); }
+        .text-golden { color: var(--golden-harvest); }
+        .text-sage { color: var(--sage-green); }
+        .bg-forest { background-color: var(--forest-green); }
+        .bg-earth { background-color: var(--earth-brown); }
+        .bg-golden { background-color: var(--golden-harvest); }
+        .bg-sage { background-color: var(--sage-green); }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--golden-harvest);
+        }
+        
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--golden-harvest);
+        }
+        
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+        
+        .analytics-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .analytics-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        .metric-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .trend-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        
+        .trend-up {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10B981;
+        }
+        
+        .trend-down {
+            background: rgba(239, 68, 68, 0.1);
+            color: #EF4444;
+        }
+        
+        .trend-neutral {
+            background: rgba(107, 114, 128, 0.1);
+            color: #6B7280;
+        }
+        
+        .weather-widget {
+            background: linear-gradient(135deg, #87CEEB 0%, #4682B4 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .weather-widget::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .market-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 12px;
+            border-left: 4px solid var(--forest-green);
+            transition: all 0.3s ease;
+        }
+        
+        .market-indicator:hover {
+            background: rgba(255, 255, 255, 0.95);
+            transform: translateX(4px);
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin: 1rem 0;
+        }
+        
+        .forecast-day {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .forecast-day:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .animate-fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .animate-fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.6s ease;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        @media (max-width: 768px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg fixed w-full top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="font-tiempos text-2xl font-bold text-forest">FarmPro</h1>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-8">
+                        <a href="index.html" class="nav-link text-charcoal hover:text-golden font-medium">Dashboard</a>
+                        <a href="crops.html" class="nav-link text-charcoal hover:text-golden font-medium">Crop Management</a>
+                        <a href="livestock.html" class="nav-link text-charcoal hover:text-golden font-medium">Livestock</a>
+                        <a href="analytics.html" class="nav-link active text-forest font-medium">Analytics</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-btn" class="text-charcoal hover:text-golden">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white border-t">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="index.html" class="block px-3 py-2 text-charcoal hover:text-golden">Dashboard</a>
+                <a href="crops.html" class="block px-3 py-2 text-charcoal hover:text-golden">Crop Management</a>
+                <a href="livestock.html" class="block px-3 py-2 text-charcoal hover:text-golden">Livestock</a>
+                <a href="analytics.html" class="block px-3 py-2 text-forest font-medium">Analytics</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="bg-organic pt-20 pb-16 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center animate-fade-in">
+                <h1 class="font-tiempos text-5xl md:text-6xl font-bold mb-6">
+                    Farm
+                    <span class="text-golden block">Analytics</span>
+                </h1>
+                <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto opacity-90">
+                    Data-driven insights for weather forecasting, market analysis, and financial planning to optimize your agricultural operations.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Metrics -->
+    <section class="py-16 bg-cream-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Key Performance Metrics</h2>
+                <p class="text-xl text-charcoal">Real-time insights into your farm's performance</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 animate-fade-in">
+                <div class="metric-card">
+                    <div class="text-4xl mb-3">🌾</div>
+                    <div class="text-3xl font-bold text-forest mb-2">2,847</div>
+                    <div class="text-sage mb-2">Total Acres</div>
+                    <div class="trend-indicator trend-up">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17l9.2-9.2M17 17V7H7"></path>
+                        </svg>
+                        +5.2% vs last year
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="text-4xl mb-3">💰</div>
+                    <div class="text-3xl font-bold text-golden mb-2">$2.4M</div>
+                    <div class="text-sage mb-2">Annual Revenue</div>
+                    <div class="trend-indicator trend-up">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17l9.2-9.2M17 17V7H7"></path>
+                        </svg>
+                        +12.8% vs last year
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="text-4xl mb-3">📈</div>
+                    <div class="text-3xl font-bold text-earth mb-2">18.2%</div>
+                    <div class="text-sage mb-2">Profit Margin</div>
+                    <div class="trend-indicator trend-up">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17l9.2-9.2M17 17V7H7"></path>
+                        </svg>
+                        +2.1% vs last year
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="text-4xl mb-3">🎯</div>
+                    <div class="text-3xl font-bold text-sage mb-2">94.7%</div>
+                    <div class="text-sage mb-2">Efficiency Score</div>
+                    <div class="trend-indicator trend-up">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17l9.2-9.2M17 17V7H7"></path>
+                        </svg>
+                        +3.4% vs last year
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Weather Analytics -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Weather Analytics</h2>
+                <p class="text-xl text-charcoal">Advanced weather forecasting and climate insights</p>
+            </div>
+
+            <div class="analytics-grid animate-fade-in">
+                <!-- Current Weather -->
+                <div class="weather-widget">
+                    <div class="relative z-10">
+                        <h3 class="text-2xl font-bold mb-4">Current Conditions</h3>
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <div class="text-5xl font-bold mb-2">72°F</div>
+                                <div class="text-xl opacity-90">Partly Cloudy</div>
+                                <div class="text-sm opacity-75 mt-2">
+                                    Humidity: 65% • Wind: 8 mph SW
+                                </div>
+                            </div>
+                            <div class="text-8xl">🌤️</div>
+                        </div>
+                        
+                        <div class="grid grid-cols-5 gap-2 mt-8">
+                            <div class="forecast-day">
+                                <div class="text-sm font-semibold mb-2">Today</div>
+                                <div class="text-2xl mb-1">🌤️</div>
+                                <div class="text-sm">72°</div>
+                            </div>
+                            <div class="forecast-day">
+                                <div class="text-sm font-semibold mb-2">Tomorrow</div>
+                                <div class="text-2xl mb-1">☀️</div>
+                                <div class="text-sm">75°</div>
+                            </div>
+                            <div class="forecast-day">
+                                <div class="text-sm font-semibold mb-2">Thu</div>
+                                <div class="text-2xl mb-1">🌧️</div>
+                                <div class="text-sm">68°</div>
+                            </div>
+                            <div class="forecast-day">
+                                <div class="text-sm font-semibold mb-2">Fri</div>
+                                <div class="text-2xl mb-1">⛅</div>
+                                <div class="text-sm">70°</div>
+                            </div>
+                            <div class="forecast-day">
+                                <div class="text-sm font-semibold mb-2">Sat</div>
+                                <div class="text-2xl mb-1">☀️</div>
+                                <div class="text-sm">74°</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weather Chart -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">14-Day Temperature Trend</h3>
+                    <div id="weather-trend-chart" class="chart-container"></div>
+                    <div class="mt-4 p-4 bg-sage bg-opacity-10 rounded-lg">
+                        <div class="text-sm text-charcoal">
+                            <strong>Farming Recommendation:</strong> Optimal conditions for corn harvest in the next 3 days. Schedule irrigation for soybeans before Thursday's rainfall.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seasonal Analysis -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">Seasonal Climate Analysis</h3>
+                    <div class="space-y-4">
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">Growing Season Length</div>
+                                <div class="text-sm text-sage">Average frost-free days</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-forest">187</div>
+                                <div class="text-sm text-sage">days</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">Annual Rainfall</div>
+                                <div class="text-sm text-sage">Average precipitation</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-earth">28.4"</div>
+                                <div class="text-sm text-sage">per year</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">Growing Degree Days</div>
+                                <div class="text-sm text-sage">Corn base 50°F</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-golden">2,847</div>
+                                <div class="text-sm text-sage">GDD units</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">First Frost Risk</div>
+                                <div class="text-sm text-sage">Historical average</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-sage">Oct 15</div>
+                                <div class="text-sm text-sage">2024 est.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weather Alerts -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">Weather Alerts</h3>
+                    <div class="space-y-4">
+                        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="font-semibold text-yellow-800">Frost Advisory</div>
+                                <div class="text-sm text-yellow-600">Nov 20-22</div>
+                            </div>
+                            <div class="text-sm text-yellow-700">
+                                Temperatures may drop to 32°F. Protect sensitive crops.
+                            </div>
+                        </div>
+                        
+                        <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="font-semibold text-blue-800">Heavy Rain Expected</div>
+                                <div class="text-sm text-blue-600">Nov 21</div>
+                            </div>
+                            <div class="text-sm text-blue-700">
+                                1.5-2 inches expected. Monitor field drainage.
+                            </div>
+                        </div>
+                        
+                        <div class="bg-green-50 border-l-4 border-green-400 p-4 rounded-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="font-semibold text-green-800">Optimal Harvest Window</div>
+                                <div class="text-sm text-green-600">Nov 19-21</div>
+                            </div>
+                            <div class="text-sm text-green-700">
+                                Perfect conditions for corn and soybean harvest.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Market Analytics -->
+    <section class="py-16 bg-cream-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Market Analytics</h2>
+                <p class="text-xl text-charcoal">Real-time commodity prices and market trend analysis</p>
+            </div>
+
+            <div class="analytics-grid animate-fade-in">
+                <!-- Market Prices -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-6">Live Commodity Prices</h3>
+                    <div class="space-y-4">
+                        <div class="market-indicator">
+                            <div class="flex items-center">
+                                <div class="text-3xl mr-4">🌽</div>
+                                <div>
+                                    <div class="font-semibold text-charcoal">Corn (bu)</div>
+                                    <div class="text-sm text-sage">CBOT Futures</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-forest">$5.42</div>
+                                <div class="text-sm text-success">+2.3% ↑</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div class="flex items-center">
+                                <div class="text-3xl mr-4">🫘</div>
+                                <div>
+                                    <div class="font-semibold text-charcoal">Soybeans (bu)</div>
+                                    <div class="text-sm text-sage">CBOT Futures</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-forest">$12.85</div>
+                                <div class="text-sm text-danger">-1.2% ↓</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div class="flex items-center">
+                                <div class="text-3xl mr-4">🌾</div>
+                                <div>
+                                    <div class="font-semibold text-charcoal">Wheat (bu)</div>
+                                    <div class="text-sm text-sage">CBOT Futures</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-forest">$7.16</div>
+                                <div class="text-sm text-success">+0.8% ↑</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div class="flex items-center">
+                                <div class="text-3xl mr-4">🐄</div>
+                                <div>
+                                    <div class="font-semibold text-charcoal">Live Cattle (lb)</div>
+                                    <div class="text-sm text-sage">CME Futures</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-forest">$1.89</div>
+                                <div class="text-sm text-success">+1.5% ↑</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-golden bg-opacity-10 rounded-lg">
+                        <div class="text-sm text-charcoal">
+                            <strong>Market Insight:</strong> Corn prices rising due to export demand. Consider holding inventory for 2-3 weeks to capitalize on upward trend.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Price Trends Chart -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">30-Day Price Trends</h3>
+                    <div id="price-trends-chart" class="chart-container"></div>
+                    <div class="grid grid-cols-3 gap-4 mt-4">
+                        <div class="text-center">
+                            <div class="text-lg font-bold text-forest">$5.42</div>
+                            <div class="text-sm text-sage">Corn Avg</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-lg font-bold text-earth">$12.85</div>
+                            <div class="text-sm text-sage">Soybean Avg</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-lg font-bold text-golden">$7.16</div>
+                            <div class="text-sm text-sage">Wheat Avg</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Analysis -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">Market Analysis</h3>
+                    <div class="space-y-4">
+                        <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-lg">
+                            <div class="font-semibold text-blue-800 mb-2">Export Demand Strong</div>
+                            <div class="text-sm text-blue-700">
+                                Chinese corn purchases up 23% this month. Supporting higher prices for Q1 2025.
+                            </div>
+                        </div>
+                        
+                        <div class="bg-green-50 border-l-4 border-green-400 p-4 rounded-lg">
+                            <div class="font-semibold text-green-800 mb-2">Supply Tightening</div>
+                            <div class="text-sm text-green-700">
+                                South American soybean production concerns driving price volatility. Monitor weather patterns.
+                            </div>
+                        </div>
+                        
+                        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg">
+                            <div class="font-semibold text-yellow-800 mb-2">Currency Impact</div>
+                            <div class="text-sm text-yellow-700">
+                                USD strength affecting export competitiveness. Consider hedging strategies.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="openMarketReport()" class="w-full mt-6 bg-sage text-white px-4 py-3 rounded-lg font-semibold hover:bg-opacity-90 transition-colors">
+                        View Full Market Report
+                    </button>
+                </div>
+
+                <!-- Financial Analytics -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">Financial Performance</h3>
+                    <div id="financial-performance-chart" class="chart-container"></div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mt-6">
+                        <div class="bg-white rounded-lg p-4 text-center">
+                            <div class="text-2xl font-bold text-forest mb-1">$43,040</div>
+                            <div class="text-sm text-sage">Monthly Profit</div>
+                            <div class="text-xs text-success mt-1">+8.2% vs last month</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-4 text-center">
+                            <div class="text-2xl font-bold text-earth mb-1">$142,380</div>
+                            <div class="text-sm text-sage">Operating Costs</div>
+                            <div class="text-xs text-danger mt-1">+3.1% vs last month</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Yield Analytics -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 animate-fade-in">
+                <h2 class="font-tiempos text-4xl font-bold text-forest mb-4">Yield Analytics</h2>
+                <p class="text-xl text-charcoal">Historical performance and predictive modeling</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8 animate-fade-in">
+                <!-- Yield Trends -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">Historical Yield Trends</h3>
+                    <div id="yield-trends-chart" class="chart-container"></div>
+                    
+                    <div class="grid grid-cols-3 gap-4 mt-6">
+                        <div class="text-center">
+                            <div class="text-xl font-bold text-forest">187 bu/ac</div>
+                            <div class="text-sm text-sage">Corn Avg</div>
+                            <div class="text-xs text-success">+5.2% trend</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-xl font-bold text-earth">52 bu/ac</div>
+                            <div class="text-sm text-sage">Soybean Avg</div>
+                            <div class="text-xs text-success">+3.8% trend</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-xl font-bold text-golden">68 bu/ac</div>
+                            <div class="text-sm text-sage">Wheat Avg</div>
+                            <div class="text-xs text-success">+2.1% trend</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Predictive Analytics -->
+                <div class="analytics-card">
+                    <h3 class="text-2xl font-bold text-forest mb-4">Yield Predictions 2025</h3>
+                    <div class="space-y-4">
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">Corn (Field A)</div>
+                                <div class="text-sm text-sage">285 acres • Predicted yield</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-forest">192 bu/ac</div>
+                                <div class="text-sm text-sage">54,720 bu total</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">Soybeans (Field B)</div>
+                                <div class="text-sm text-sage">195 acres • Predicted yield</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-earth">55 bu/ac</div>
+                                <div class="text-sm text-sage">10,725 bu total</div>
+                            </div>
+                        </div>
+                        
+                        <div class="market-indicator">
+                            <div>
+                                <div class="font-semibold text-charcoal">Wheat (Field C)</div>
+                                <div class="text-sm text-sage">145 acres • Predicted yield</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-golden">71 bu/ac</div>
+                                <div class="text-sm text-sage">10,295 bu total</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-sage bg-opacity-10 rounded-lg">
+                        <div class="text-sm text-charcoal">
+                            <strong>Prediction Confidence:</strong> 87% based on current soil conditions, weather patterns, and historical performance data.
+                        </div>
+                    </div>
+                    
+                    <button onclick="openYieldReport()" class="w-full mt-6 bg-earth text-white px-4 py-3 rounded-lg font-semibold hover:bg-opacity-90 transition-colors">
+                        View Detailed Yield Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-forest text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="font-tiempos text-2xl font-bold mb-4">FarmPro</div>
+            <p class="text-lg opacity-75 mb-6">Empowering farmers with intelligent technology</p>
+            <div class="text-sm opacity-60">
+                © 2024 FarmPro. All rights reserved. Built for the future of agriculture.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let weatherTrendChart, priceTrendsChart, financialChart, yieldTrendsChart;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePage();
+            initializeCharts();
+        });
+
+        function initializePage() {
+            setupNavigation();
+            setupScrollAnimations();
+        }
+
+        function setupNavigation() {
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', function() {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        }
+
+        function setupScrollAnimations() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+            
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, observerOptions);
+            
+            document.querySelectorAll('.animate-fade-in').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        function initializeCharts() {
+            // Weather Trend Chart
+            const weatherChartDom = document.getElementById('weather-trend-chart');
+            if (weatherChartDom) {
+                weatherTrendChart = echarts.init(weatherChartDom);
+                const weatherOption = {
+                    grid: { top: 40, right: 40, bottom: 40, left: 60 },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Nov 1', 'Nov 3', 'Nov 5', 'Nov 7', 'Nov 9', 'Nov 11', 'Nov 13', 'Nov 15', 'Nov 17', 'Nov 19', 'Nov 21', 'Nov 23', 'Nov 25', 'Nov 27'],
+                        axisLine: { show: false },
+                        axisTick: { show: false }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { show: false },
+                        axisTick: { show: false },
+                        splitLine: { show: true, lineStyle: { color: '#E5E7EB', width: 1 } }
+                    },
+                    series: [{
+                        data: [68, 65, 72, 78, 75, 70, 68, 72, 69, 72, 68, 70, 74, 72],
+                        type: 'line',
+                        smooth: true,
+                        lineStyle: { color: '#D4A574', width: 4 },
+                        itemStyle: { color: '#D4A574', borderWidth: 2, borderColor: '#fff' },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(212, 165, 116, 0.3)' },
+                                    { offset: 1, color: 'rgba(212, 165, 116, 0.1)' }
+                                ]
+                            }
+                        }
+                    }],
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        borderColor: '#D4A574',
+                        textStyle: { color: '#2D3748' }
+                    }
+                };
+                weatherTrendChart.setOption(weatherOption);
+            }
+
+            // Price Trends Chart
+            const priceChartDom = document.getElementById('price-trends-chart');
+            if (priceChartDom) {
+                priceTrendsChart = echarts.init(priceChartDom);
+                const priceOption = {
+                    grid: { top: 40, right: 40, bottom: 40, left: 60 },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                        axisLine: { show: false },
+                        axisTick: { show: false }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { show: false },
+                        axisTick: { show: false },
+                        splitLine: { show: true, lineStyle: { color: '#E5E7EB', width: 1 } }
+                    },
+                    series: [
+                        {
+                            name: 'Corn',
+                            data: [5.28, 5.31, 5.35, 5.42],
+                            type: 'line',
+                            smooth: true,
+                            lineStyle: { color: '#1B4332', width: 3 },
+                            itemStyle: { color: '#1B4332' }
+                        },
+                        {
+                            name: 'Soybeans',
+                            data: [13.02, 12.95, 12.88, 12.85],
+                            type: 'line',
+                            smooth: true,
+                            lineStyle: { color: '#7A4A3A', width: 3 },
+                            itemStyle: { color: '#7A4A3A' }
+                        },
+                        {
+                            name: 'Wheat',
+                            data: [7.08, 7.12, 7.14, 7.16],
+                            type: 'line',
+                            smooth: true,
+                            lineStyle: { color: '#D4A574', width: 3 },
+                            itemStyle: { color: '#D4A574' }
+                        }
+                    ],
+                    legend: {
+                        data: ['Corn', 'Soybeans', 'Wheat'],
+                        bottom: 0,
+                        textStyle: { color: '#2D3748' }
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        borderColor: '#D4A574',
+                        textStyle: { color: '#2D3748' }
+                    }
+                };
+                priceTrendsChart.setOption(priceOption);
+            }
+
+            // Financial Performance Chart
+            const financialChartDom = document.getElementById('financial-performance-chart');
+            if (financialChartDom) {
+                financialChart = echarts.init(financialChartDom);
+                const financialOption = {
+                    grid: { top: 40, right: 40, bottom: 40, left: 60 },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        axisLine: { show: false },
+                        axisTick: { show: false }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { show: false },
+                        axisTick: { show: false },
+                        splitLine: { show: true, lineStyle: { color: '#E5E7EB', width: 1 } }
+                    },
+                    series: [
+                        {
+                            name: 'Revenue',
+                            data: [165000, 142000, 178000, 195000, 185000, 167000, 189000, 201000, 175000, 183000, 185420, 190000],
+                            type: 'bar',
+                            itemStyle: { color: '#1B4332' },
+                            barWidth: '40%'
+                        },
+                        {
+                            name: 'Costs',
+                            data: [128000, 115000, 142000, 158000, 148000, 132000, 152000, 162000, 138000, 145000, 142380, 148000],
+                            type: 'bar',
+                            itemStyle: { color: '#7A4A3A' },
+                            barWidth: '40%'
+                        }
+                    ],
+                    legend: {
+                        data: ['Revenue', 'Costs'],
+                        bottom: 0,
+                        textStyle: { color: '#2D3748' }
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        borderColor: '#D4A574',
+                        textStyle: { color: '#2D3748' }
+                    }
+                };
+                financialChart.setOption(financialOption);
+            }
+
+            // Yield Trends Chart
+            const yieldChartDom = document.getElementById('yield-trends-chart');
+            if (yieldChartDom) {
+                yieldTrendsChart = echarts.init(yieldChartDom);
+                const yieldOption = {
+                    grid: { top: 40, right: 40, bottom: 40, left: 60 },
+                    xAxis: {
+                        type: 'category',
+                        data: ['2020', '2021', '2022', '2023', '2024'],
+                        axisLine: { show: false },
+                        axisTick: { show: false }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { show: false },
+                        axisTick: { show: false },
+                        splitLine: { show: true, lineStyle: { color: '#E5E7EB', width: 1 } }
+                    },
+                    series: [
+                        {
+                            name: 'Corn',
+                            data: [172, 165, 181, 189, 187],
+                            type: 'line',
+                            smooth: true,
+                            lineStyle: { color: '#1B4332', width: 4 },
+                            itemStyle: { color: '#1B4332', borderWidth: 3, borderColor: '#fff' }
+                        },
+                        {
+                            name: 'Soybeans',
+                            data: [48, 45, 51, 54, 52],
+                            type: 'line',
+                            smooth: true,
+                            lineStyle: { color: '#7A4A3A', width: 4 },
+                            itemStyle: { color: '#7A4A3A', borderWidth: 3, borderColor: '#fff' }
+                        },
+                        {
+                            name: 'Wheat',
+                            data: [62, 58, 65, 70, 68],
+                            type: 'line',
+                            smooth: true,
+                            lineStyle: { color: '#D4A574', width: 4 },
+                            itemStyle: { color: '#D4A574', borderWidth: 3, borderColor: '#fff' }
+                        }
+                    ],
+                    legend: {
+                        data: ['Corn', 'Soybeans', 'Wheat'],
+                        bottom: 0,
+                        textStyle: { color: '#2D3748' }
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        borderColor: '#D4A574',
+                        textStyle: { color: '#2D3748' }
+                    }
+                };
+                yieldTrendsChart.setOption(yieldOption);
+            }
+        }
+
+        function openMarketReport() {
+            alert('Opening comprehensive market report. This would include detailed commodity analysis, export data, weather impacts, and trading recommendations.');
+        }
+
+        function openYieldReport() {
+            alert('Opening detailed yield report. This would include field-by-field analysis, soil data, weather correlations, and harvest timing recommendations.');
+        }
+
+        // Resize charts when window resizes
+        window.addEventListener('resize', function() {
+            if (weatherTrendChart) weatherTrendChart.resize();
+            if (priceTrendsChart) priceTrendsChart.resize();
+            if (financialChart) financialChart.resize();
+            if (yieldTrendsChart) yieldTrendsChart.resize();
+        });
+    </script>
+</body>
+</html>
